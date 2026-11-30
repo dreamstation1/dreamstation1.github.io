@@ -23,6 +23,7 @@
   <div class="maps">
     <button data-file="link.txt">남천<small>남천 · 청진 (시간표 + 운전 중인 사람 실시간)</small></button>
     <button data-file="link_seoul.txt">서울<small>목동 · 신촌 · 서울역 (실시간)</small></button>
+    <button data-file="link2.txt">BusLive 2 <span style="font-size:13px;background:#03c75a;color:#fff;border-radius:6px;padding:1px 6px;vertical-align:3px">NEW</span><small>폰 버전 · 실제 지도 위 서울 버스 (남천도 됨)</small></button>
   </div>
   <p id="msg"></p>
 </main>
@@ -49,10 +50,11 @@ function go(file) {
     });
 }
 document.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.file); }); });
-// ?map=seoul / ?map=ncc goes straight there (for bookmarks)
+// ?map=seoul / ?map=ncc / ?map=bl2 goes straight there (for bookmarks)
 var m = new URLSearchParams(location.search).get('map');
 if (m === 'seoul') go('link_seoul.txt');
 else if (m === 'ncc' || m === 'namcheon') go('link.txt');
+else if (m === 'bl2' || m === 'phone') go('link2.txt');
 </script>
 </body>
 </html>
