@@ -52,6 +52,11 @@ var BASE="https://photo-amiss-ranging.ngrok-free.dev";
 var HDR={'ngrok-skip-browser-warning':'1'};
 var s=document.getElementById('s'), m=document.getElementById('m'), ta=document.getElementById('ta');
 var PW="", HQ=true, rightNext=false, running=false, curURL=null;
+var lastFrame=0, loopGen=0;
+// fetch with timeout so a hung request can't freeze the whole loop
+function tfetch(url,opt,ms){ opt=opt||{}; var ac=new AbortController(); opt.signal=ac.signal;
+  var to=setTimeout(function(){ try{ac.abort();}catch(e){} }, ms||8000);
+  return fetch(url,opt).finally(function(){ clearTimeout(to); }); }
 
 // ---------- login ----------
 function showErr(t){ document.getElementById('lerr').textContent=t; }
@@ -63,7 +68,8 @@ function start(){
   fetch(BASE+'/snap?k='+encodeURIComponent(PW)+'&t='+Date.now(),{headers:HDR,cache:'no-store'})
     .then(function(r){
       if(r.status===200){ document.getElementById('login').classList.add('hide');
-        document.getElementById('bar').classList.remove('hide'); m.classList.remove('hide'); running=true; loop(); }
+        document.getElementById('bar').classList.remove('hide'); m.classList.remove('hide');
+        running=true; lastFrame=Date.now(); loopGen++; loop(loopGen); }
       else if(r.status===401){ showErr('비밀번호가 틀렸어요'); }
       else { showErr('서버 응답 오류 ('+r.status+')'); } })
     .catch(function(){ showErr('연결 실패 — 서버가 꺼졌을 수 있어요'); });
@@ -73,17 +79,26 @@ document.getElementById('pw').addEventListener('keydown',function(e){ if(e.key==
 
 // ---------- screen frames (fetch+blob so the skip header bypasses ngrok's warning) ----------
 function snapURL(){ return BASE+'/snap?k='+encodeURIComponent(PW)+(HQ?'&hq=1':'')+'&t='+Date.now(); }
-function loop(){
-  if(!running) return;
-  fetch(snapURL(),{headers:HDR,cache:'no-store'})
+function loop(gen){
+  if(!running || gen!==loopGen) return;   // stale loop (after restart) exits
+  tfetch(snapURL(),{headers:HDR,cache:'no-store'},8000)
     .then(function(r){ return r.ok ? r.blob() : Promise.reject(r.status); })
-    .then(function(b){ var u=URL.createObjectURL(b); var old=curURL; curURL=u; s.src=u;
-      if(old) URL.revokeObjectURL(old); m.classList.add('hide'); setTimeout(loop, HQ?130:85); })
-    .catch(function(){ m.classList.remove('hide'); m.textContent='다시 받는 중…'; setTimeout(loop, 600); });
+    .then(function(b){ if(gen!==loopGen) return; var u=URL.createObjectURL(b);
+      var old=curURL; curURL=u; s.src=u; if(old) URL.revokeObjectURL(old);
+      lastFrame=Date.now(); m.classList.add('hide'); setTimeout(function(){loop(gen);}, HQ?130:85); })
+    .catch(function(){ if(gen!==loopGen) return; m.classList.remove('hide');
+      m.textContent='다시 받는 중…'; setTimeout(function(){loop(gen);}, 600); });
 }
-function post(o){ fetch(BASE+'/input?k='+encodeURIComponent(PW),
+function restartLoop(){ if(!running) return; loopGen++; lastFrame=Date.now(); loop(loopGen); }
+// if the pad wakes from sleep / tab returns to foreground, kick the loop
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) restartLoop(); });
+window.addEventListener('focus', restartLoop);
+window.addEventListener('pageshow', restartLoop);
+// watchdog: if no frame arrived for 7s while running, force a fresh loop
+setInterval(function(){ if(running && lastFrame && Date.now()-lastFrame>7000) restartLoop(); }, 2500);
+function post(o){ tfetch(BASE+'/input?k='+encodeURIComponent(PW),
   {method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},
-   body:JSON.stringify(o)}).catch(function(){}); }
+   body:JSON.stringify(o)},6000).catch(function(){}); }
 
 // ---------- pointer mapping ----------
 function norm(ev){ var r=s.getBoundingClientRect();
