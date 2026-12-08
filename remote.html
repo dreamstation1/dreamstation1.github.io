@@ -1,0 +1,152 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>원격 접속</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,sans-serif}
+#s{position:absolute;left:0;right:0;top:0;bottom:40px;margin:auto;max-width:100%;
+max-height:calc(100% - 40px);display:block;touch-action:none}
+#m{position:fixed;top:6px;left:6px;color:#fff;font-size:12px;background:rgba(0,0,0,.55);
+padding:4px 8px;border-radius:6px;z-index:5}
+#cred{position:fixed;top:6px;right:8px;color:#9aa4b2;font-size:11px;z-index:5}
+#bar{position:fixed;bottom:0;left:0;right:0;height:40px;display:flex;gap:6px;
+justify-content:center;align-items:center;background:rgba(20,22,28,.95);z-index:5}
+#bar button{padding:7px 12px;border:0;border-radius:8px;background:#2b2f3a;color:#fff;font-size:13px}
+#bar button:active{background:#3b82f6}
+#login{position:fixed;inset:0;background:#0f1115;color:#e6e6e6;display:flex;
+align-items:center;justify-content:center;z-index:50}
+#login .box{width:min(340px,86vw);display:flex;flex-direction:column;gap:12px;text-align:center}
+#login h2{margin:0 0 4px;font-size:20px}
+#login input[type=password]{padding:14px;border-radius:10px;border:1px solid #333;
+background:#1a1d24;color:#fff;font-size:17px}
+#login button{padding:14px;border:0;border-radius:10px;background:#3b82f6;color:#fff;font-size:16px;font-weight:600}
+#login label{font-size:14px;color:#9aa4b2}
+#lerr{color:#f87171;font-size:13px;min-height:16px}
+.hide{display:none!important}
+</style></head><body>
+
+<div id="login"><div class="box">
+  <h2>내 컴퓨터 원격 접속</h2>
+  <input id="pw" type="password" inputmode="numeric" placeholder="비밀번호" autocomplete="off">
+  <label><input type="checkbox" id="hq" checked> 고화질</label>
+  <button id="go">접속</button>
+  <div id="lerr"></div>
+  <div style="font-size:11px;color:#6b7280;margin-top:4px">제작 · sj_yc12 · 오승재</div>
+</div></div>
+
+<img id="s" alt="">
+<div id="m" class="hide">연결 중…</div>
+<div id="cred">sj_yc12 · 오승재</div>
+<div id="bar" class="hide">
+  <button id="rc">우클릭</button>
+  <button id="kb">⌨️ 키보드</button>
+  <button id="zoom">🔍 확대</button>
+  <button id="mon">🖥 모니터</button>
+  <button id="win">Win</button>
+  <button id="esc">Esc</button>
+</div>
+<textarea id="ta" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false"
+ style="position:fixed;opacity:0;left:0;bottom:40px;width:1px;height:1px;border:0;padding:0"></textarea>
+
+<script>
+var BASE="https://photo-amiss-ranging.ngrok-free.dev";
+var HDR={'ngrok-skip-browser-warning':'1'};
+var s=document.getElementById('s'), m=document.getElementById('m'), ta=document.getElementById('ta');
+var PW="", HQ=true, rightNext=false, running=false, curURL=null;
+
+// ---------- login ----------
+function showErr(t){ document.getElementById('lerr').textContent=t; }
+function start(){
+  PW=document.getElementById('pw').value.trim();
+  HQ=document.getElementById('hq').checked;
+  if(!PW){ showErr('비밀번호를 입력하세요'); return; }
+  showErr('접속 중…');
+  fetch(BASE+'/snap?k='+encodeURIComponent(PW)+'&t='+Date.now(),{headers:HDR,cache:'no-store'})
+    .then(function(r){
+      if(r.status===200){ document.getElementById('login').classList.add('hide');
+        document.getElementById('bar').classList.remove('hide'); m.classList.remove('hide'); running=true; loop(); }
+      else if(r.status===401){ showErr('비밀번호가 틀렸어요'); }
+      else { showErr('서버 응답 오류 ('+r.status+')'); } })
+    .catch(function(){ showErr('연결 실패 — 서버가 꺼졌을 수 있어요'); });
+}
+document.getElementById('go').onclick=start;
+document.getElementById('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') start(); });
+
+// ---------- screen frames (fetch+blob so the skip header bypasses ngrok's warning) ----------
+function snapURL(){ return BASE+'/snap?k='+encodeURIComponent(PW)+(HQ?'&hq=1':'')+'&t='+Date.now(); }
+function loop(){
+  if(!running) return;
+  fetch(snapURL(),{headers:HDR,cache:'no-store'})
+    .then(function(r){ return r.ok ? r.blob() : Promise.reject(r.status); })
+    .then(function(b){ var u=URL.createObjectURL(b); var old=curURL; curURL=u; s.src=u;
+      if(old) URL.revokeObjectURL(old); m.classList.add('hide'); setTimeout(loop, HQ?130:85); })
+    .catch(function(){ m.classList.remove('hide'); m.textContent='다시 받는 중…'; setTimeout(loop, 600); });
+}
+function post(o){ fetch(BASE+'/input?k='+encodeURIComponent(PW),
+  {method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},
+   body:JSON.stringify(o)}).catch(function(){}); }
+
+// ---------- pointer mapping ----------
+function norm(ev){ var r=s.getBoundingClientRect();
+  var t=(ev.changedTouches&&ev.changedTouches[0])||(ev.touches&&ev.touches[0])||ev;
+  var x=(t.clientX-r.left)/r.width, y=(t.clientY-r.top)/r.height;
+  x=Math.max(0,Math.min(1,x)); y=Math.max(0,Math.min(1,y)); return {x:x,y:y}; }
+
+// ---------- pinch-zoom / two-finger scroll ----------
+var moved=false, lastTap=0, one=null, two=null, twoMode='zoom';
+var zoom=1, panX=0, panY=0;
+function applyT(){ s.style.transform='translate('+panX+'px,'+panY+'px) scale('+zoom+')'; }
+function clampPan(){ var mx=(zoom-1)*window.innerWidth/2, my=(zoom-1)*window.innerHeight/2;
+  panX=Math.max(-mx,Math.min(mx,panX)); panY=Math.max(-my,Math.min(my,panY)); }
+function dist(t){ return Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY); }
+function mid(t){ return {x:(t[0].clientX+t[1].clientX)/2, y:(t[0].clientY+t[1].clientY)/2}; }
+s.addEventListener('touchstart',function(e){
+  if(e.touches.length>=2){ var t=e.touches, mm=mid(t);
+    two={d0:dist(t), mx0:mm.x, my0:mm.y, z0:zoom, px0:panX, py0:panY, lastY:mm.y}; one=null; return; }
+  one=norm(e); moved=false; post({type:'move',x:one.x,y:one.y});
+},{passive:false});
+s.addEventListener('touchmove',function(e){
+  if(e.touches.length>=2 && two){ e.preventDefault(); var t=e.touches, d=dist(t), mm=mid(t);
+    if(twoMode==='scroll'){ post({type:'scroll',dy:Math.round(two.lastY-mm.y)}); two.lastY=mm.y; return; }
+    zoom=Math.max(1,Math.min(5, two.z0*d/two.d0));
+    panX=two.px0+(mm.x-two.mx0); panY=two.py0+(mm.y-two.my0); clampPan(); applyT(); return; }
+  if(one){ e.preventDefault(); moved=true; var p=norm(e); post({type:'move',x:p.x,y:p.y}); }
+},{passive:false});
+s.addEventListener('touchend',function(e){
+  if(two && e.touches.length<2){ two=null; if(zoom<=1.02){ zoom=1; panX=0; panY=0; applyT(); } return; }
+  if(one && !moved){
+    if(rightNext){ post({type:'click',x:one.x,y:one.y,button:'right'}); rightNext=false; one=null; return; }
+    var now=Date.now();
+    if(now-lastTap<300){ post({type:'dblclick',x:one.x,y:one.y}); lastTap=0; }
+    else { post({type:'click',x:one.x,y:one.y,button:'left'}); lastTap=now; }
+  }
+  one=null;
+},{passive:false});
+s.addEventListener('click',function(e){ if('ontouchstart' in window) return; var p=norm(e);
+  post({type:'click',x:p.x,y:p.y,button:rightNext?'right':'left'}); rightNext=false; });
+
+// ---------- bar buttons ----------
+document.getElementById('rc').addEventListener('click',function(){ rightNext=true;
+  m.classList.remove('hide'); m.textContent='다음 탭 = 우클릭'; setTimeout(function(){m.classList.add('hide');},1200); });
+document.getElementById('kb').addEventListener('click',function(){ ta.focus(); });
+var zbtn=document.getElementById('zoom');
+zbtn.addEventListener('click',function(){ twoMode = twoMode==='zoom'?'scroll':'zoom';
+  zbtn.textContent = twoMode==='zoom'?'🔍 확대':'📜 스크롤';
+  m.classList.remove('hide'); m.textContent = twoMode==='zoom'?'두 손가락: 벌려서 확대·오므려 축소':'두 손가락: 위아래로 스크롤';
+  setTimeout(function(){m.classList.add('hide');},1400); });
+document.getElementById('mon').addEventListener('click',function(){ post({type:'monitor_next'});
+  m.classList.remove('hide'); m.textContent='모니터 전환'; setTimeout(function(){m.classList.add('hide');},900); });
+document.getElementById('win').addEventListener('click',function(){ post({type:'hotkey',keys:['win']}); });
+document.getElementById('esc').addEventListener('click',function(){ post({type:'press',key:'esc'}); });
+
+// ---------- keyboard (IME-safe) ----------
+var composing=false;
+function flush(){ var val=ta.value; if(val){ post({type:'text',text:val}); ta.value=''; } }
+ta.addEventListener('compositionstart',function(){ composing=true; });
+ta.addEventListener('compositionend',function(){ composing=false; flush(); });
+ta.addEventListener('input',function(){ if(!composing) flush(); });
+setInterval(function(){ if(!composing && document.activeElement===ta && ta.value){ flush(); } },300);
+ta.addEventListener('keydown',function(e){
+  if(composing) return;
+  if(e.key==='Backspace'){ post({type:'press',key:'backspace'}); }
+  else if(e.key==='Enter'){ post({type:'press',key:'enter'}); } });
+</script></body></html>
