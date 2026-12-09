@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>라디오</title></head>
+<body style="background:#111;color:#eee;font-family:sans-serif;text-align:center;padding-top:30vh">
+<p id="m">연결 중…</p>
+<script>
+// The address after # is kept on this phone only (never sent to this site). It leads to the current address of the server.
+var k = location.hash.slice(1);
+if (!/^[A-Za-z0-9_-]{8,64}$/.test(k)) { document.getElementById('m').textContent = '주소가 올바르지 않아요'; }
+else fetch('link_seoul.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (u) {
+  location.replace(u.trim().replace(/\/$/, '') + '/radio/' + k);
+}).catch(function () { document.getElementById('m').textContent = '서버 주소를 못 읽었어요. 잠시 뒤 다시 열어 주세요'; });
+</script></body></html>
