@@ -48,8 +48,17 @@ background:#1a1d24;color:#fff;font-size:17px}
  style="position:fixed;opacity:0;left:0;bottom:40px;width:1px;height:1px;border:0;padding:0"></textarea>
 
 <script>
-var BASE="https://photo-amiss-ranging.ngrok-free.dev";
+// BASE is resolved from base.txt (same-origin, always fresh) so the tunnel URL can
+// change without breaking the client. Falls back to this default if base.txt is missing.
+var BASE="https://outlined-footwear-wishes-cent.trycloudflare.com";
 var HDR={'ngrok-skip-browser-warning':'1'};
+function resolveBase(){
+  return fetch('base.txt?t='+Date.now(),{cache:'no-store'})
+    .then(function(r){ return r.ok ? r.text() : null; })
+    .then(function(t){ if(t){ t=t.trim(); if(/^https?:\/\//.test(t)) BASE=t; } })
+    .catch(function(){});
+}
+resolveBase();
 var s=document.getElementById('s'), m=document.getElementById('m'), ta=document.getElementById('ta');
 var PW="", HQ=true, rightNext=false, running=false, curURL=null;
 var lastFrame=0, loopGen=0;
@@ -74,8 +83,9 @@ function start(){
       else { showErr('서버 응답 오류 ('+r.status+')'); } })
     .catch(function(){ showErr('연결 실패 — 서버가 꺼졌을 수 있어요'); });
 }
-document.getElementById('go').onclick=start;
-document.getElementById('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') start(); });
+function go(){ resolveBase().then(start); }
+document.getElementById('go').onclick=go;
+document.getElementById('pw').addEventListener('keydown',function(e){ if(e.key==='Enter') go(); });
 
 // ---------- screen frames (fetch+blob so the skip header bypasses ngrok's warning) ----------
 function snapURL(){ return BASE+'/snap?k='+encodeURIComponent(PW)+(HQ?'&hq=1':'')+'&t='+Date.now(); }
