@@ -22,8 +22,7 @@
 <header>
   <h1>2026 2학기 기말 대비 모의시험 · 2학년</h1>
   <nav>
-    <button data-s="kora" class="on">국어A</button>
-    <button data-s="korb">국어B</button>
+    <button data-s="kor" class="on">국어</button>
     <button data-s="math">수학</button>
     <button data-s="moral">도덕</button>
     <button data-s="answer">정답</button>
@@ -32,11 +31,11 @@
 </header>
 <main id="m"></main>
 <script>
-const pages = { kora: 8, korb: 7, math: 5, moral: 6, answer: 2 };
+const pages = { kor: 8, math: 5, moral: 6, answer: 2 };
 const m = document.getElementById('m');
 for (const [s, n] of Object.entries(pages)) {
   const d = document.createElement('div');
-  d.id = s; if (s !== 'kora') d.className = 'hide';
+  d.id = s; if (s !== 'kor') d.className = 'hide';
   for (let i = 1; i <= n; i++) {
     const im = document.createElement('img');
     im.loading = 'lazy'; im.src = `img/${s}-${i}.jpg`; im.alt = `${s} ${i}쪽`;
