@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>2026 2학기 기말 대비 모의시험 (2학년)</title>
+<style>
+  body { margin:0; font-family: -apple-system, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background:#eee; color:#111; }
+  header { position:sticky; top:0; background:#fff; border-bottom:1px solid #ccc; padding:10px 12px; z-index:2; }
+  h1 { font-size:17px; margin:0 0 8px; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; }
+  nav button { border:1px solid #999; background:#fff; border-radius:16px; padding:6px 14px; font-size:15px; }
+  nav button.on { background:#222; color:#fff; border-color:#222; }
+  .note { font-size:12px; color:#666; margin-top:6px; }
+  main { max-width:900px; margin:0 auto; padding:10px; }
+  img { width:100%; display:block; margin:0 0 12px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>2026 2학기 기말 대비 모의시험 · 2학년</h1>
+  <nav>
+    <button data-s="math" class="on">수학</button>
+    <button data-s="kor">국어</button>
+    <button data-s="moral">도덕</button>
+    <button data-s="answer">정답</button>
+  </nav>
+  <div class="note">개인 학습용 모의시험 · 실제 시험 문제가 아닙니다. 사진을 길게 누르면 저장할 수 있어요.</div>
+</header>
+<main id="m"></main>
+<script>
+const pages = { math: 5, kor: 7, moral: 4, answer: 2 };
+const m = document.getElementById('m');
+for (const [s, n] of Object.entries(pages)) {
+  const d = document.createElement('div');
+  d.id = s; if (s !== 'math') d.className = 'hide';
+  for (let i = 1; i <= n; i++) {
+    const im = document.createElement('img');
+    im.loading = 'lazy'; im.src = `img/${s}-${i}.jpg`; im.alt = `${s} ${i}쪽`;
+    d.appendChild(im);
+  }
+  m.appendChild(d);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  for (const s in pages) document.getElementById(s).classList.toggle('hide', s !== b.dataset.s);
+  window.scrollTo(0, 0);
+});
+</script>
+</body>
+</html>
